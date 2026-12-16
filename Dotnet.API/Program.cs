@@ -34,11 +34,16 @@ builder.Services.AddScoped<EmbeddingProcessingService>();
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
+app.UseSwagger();
+app.UseSwaggerUI();
+
+app.MapGet("/", () => Results.Ok(new
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+    Application = "DocuMind API",
+    Status = "Running",
+    Version = "1.0",
+    Documentation = "/swagger"
+}));
 
 app.MapControllers();
 
