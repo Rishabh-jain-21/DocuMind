@@ -1,0 +1,11 @@
+@Dotnet.API_HostAddress = http://localhost:5253
+
+GET {{Dotnet.API_HostAddress}}/swagger/
+Accept: application/json
+
+###
+
+GET {{Dotnet.API_HostAddress}}/swagger/1
+Accept: application/json
+
+###

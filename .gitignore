@@ -1,0 +1,28 @@
+
+# Build outputs
+bin/
+obj/
+
+# Visual Studio
+.vs/
+*.user
+*.suo
+*.bak
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Configuration containing secrets
+appsettings.Development.json
+
+# IDE
+.idea/
+.vscode/
+
+# Logs
+*.log
+
+# Private project planning
+DocuMind plan.txt

@@ -1,0 +1,63 @@
+﻿using DocuMind.Application.Interfaces;
+using DocuMind.Domain.Entities;
+using DocuMind.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Pgvector.EntityFrameworkCore;
+namespace DocuMind.Infrastructure.Repositories;
+
+public class DocumentRepository : IDocumentRepository
+{
+    private readonly AppDbContext _context;
+
+    public DocumentRepository(AppDbContext context)
+    {
+        _context = context;
+    }
+
+    public async Task AddAsync(
+        Document document,
+        CancellationToken cancellationToken = default)
+    {
+        _context.Documents.Add(document);
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<List<DocumentChunk>> GetChunksWithoutEmbeddingsAsync(
+    Guid documentId,
+    CancellationToken cancellationToken = default)
+    {
+        return await _context.DocumentChunks
+            .Where(x => x.DocumentId == documentId && x.Embedding == null)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task UpdateChunkEmbeddingAsync(
+    Guid chunkId,
+    Pgvector.Vector embedding,
+    CancellationToken cancellationToken = default)
+    {
+        var chunk = await _context.DocumentChunks
+            .FirstOrDefaultAsync(
+                x => x.Id == chunkId,
+                cancellationToken);
+
+        if (chunk == null)
+            throw new InvalidOperationException("Document chunk not found.");
+
+        chunk.Embedding = embedding;
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task<List<DocumentChunk>> SearchSimilarChunksAsync(
+    Pgvector.Vector queryEmbedding,
+    int limit = 5,
+    CancellationToken cancellationToken = default)
+    {
+        return await _context.DocumentChunks
+            .Where(x => x.Embedding != null)
+            .OrderBy(x => x.Embedding!.CosineDistance(queryEmbedding))
+            .Take(limit)
+            .ToListAsync(cancellationToken);
+    }
+}

@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="DocuMind.Application/DocuMind.Application.csproj" Id="55e2248f-6749-40aa-afb7-8a10922f3492" />
+  <Project Path="DocuMind.Domain/DocuMind.Domain.csproj" Id="6e1b4d2c-abe7-48c1-8137-d0f72de168a0" />
+  <Project Path="DocuMind.Infrastructure/DocuMind.Infrastructure.csproj" Id="dbd720b5-676a-4d03-b5ae-55163e07653d" />
+  <Project Path="Dotnet.API/DocuMind.API.csproj" Id="0fa35bc0-032a-4d09-8ede-1d8137c741d0" />
+</Solution>
