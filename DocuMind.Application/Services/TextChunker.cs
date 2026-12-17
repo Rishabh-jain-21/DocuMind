@@ -1,28 +1,66 @@
-﻿namespace DocuMind.Application.Services;
+﻿
+namespace DocuMind.Application.Services;
 
 public class TextChunker
 {
     public List<string> SplitText(
         string text,
-        int chunkSize = 300,
-        int overlap = 50)
+        int chunkSize = 800,
+        int overlap = 100)
     {
         var chunks = new List<string>();
 
         if (string.IsNullOrWhiteSpace(text))
             return chunks;
 
-        int start = 0;
+        var paragraphs = text
+            .Split(
+                new[] { "\r\n", "\n" },
+                StringSplitOptions.RemoveEmptyEntries |
+                StringSplitOptions.TrimEntries);
 
-        while (start < text.Length)
+        var currentChunk = new System.Text.StringBuilder();
+
+        foreach (var paragraph in paragraphs)
         {
-            int length = Math.Min(chunkSize, text.Length - start);
+            if (currentChunk.Length > 0 &&
+                currentChunk.Length + paragraph.Length + 1 > chunkSize)
+            {
+                chunks.Add(currentChunk.ToString());
 
-            var chunk = text.Substring(start, length);
-            chunks.Add(chunk);
+                var previousText = currentChunk.ToString();
+                var overlapText = previousText.Length > overlap
+                    ? previousText[^overlap..]
+                    : previousText;
 
-            start += chunkSize - overlap;
+                currentChunk.Clear();
+                currentChunk.Append(overlapText).Append(' ');
+            }
+
+            if (currentChunk.Length + paragraph.Length > chunkSize)
+            {
+                var remaining = paragraph;
+
+                while (remaining.Length > chunkSize)
+                {
+                    chunks.Add(remaining[..chunkSize]);
+                    remaining = remaining[(chunkSize - overlap)..];
+                }
+
+                currentChunk.Clear();
+                currentChunk.Append(remaining);
+            }
+            else
+            {
+                if (currentChunk.Length > 0)
+                    currentChunk.Append(' ');
+
+                currentChunk.Append(paragraph);
+            }
         }
+
+        if (currentChunk.Length > 0)
+            chunks.Add(currentChunk.ToString());
 
         return chunks;
     }

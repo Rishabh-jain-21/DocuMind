@@ -23,6 +23,7 @@ builder.Services.AddScoped<IPdfTextExtractor, PdfTextExtractor>();
 builder.Services.AddScoped<DocumentIngestionService>();
 builder.Services.AddScoped<TextChunker>();
 builder.Services.AddHttpClient<IEmbeddingService, GeminiEmbeddingService>();
+builder.Services.AddHttpClient<IAnswerGenerationService, GeminiAnswerGenerationService>();
 builder.Services.AddScoped<SemanticSearchService>();
 builder.Services.AddScoped<PdfTextExtractor>();
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
@@ -31,6 +32,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         builder.Configuration.GetConnectionString("DefaultConnection"),
         npgsql => npgsql.UseVector()));
 builder.Services.AddScoped<EmbeddingProcessingService>();
+builder.Services.AddScoped<QuestionAnsweringService>();
 
 var app = builder.Build();
 

@@ -50,12 +50,13 @@ public class DocumentRepository : IDocumentRepository
     }
 
     public async Task<List<DocumentChunk>> SearchSimilarChunksAsync(
-    Pgvector.Vector queryEmbedding,
-    int limit = 5,
-    CancellationToken cancellationToken = default)
+     Guid documentId,
+     Pgvector.Vector queryEmbedding,
+     int limit = 5,
+     CancellationToken cancellationToken = default)
     {
         return await _context.DocumentChunks
-            .Where(x => x.Embedding != null)
+            .Where(x => x.DocumentId == documentId && x.Embedding != null)
             .OrderBy(x => x.Embedding!.CosineDistance(queryEmbedding))
             .Take(limit)
             .ToListAsync(cancellationToken);

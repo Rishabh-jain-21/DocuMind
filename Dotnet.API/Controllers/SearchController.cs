@@ -3,8 +3,15 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DocuMind.API.Controllers;
 
+public class SearchRequest
+{
+    public Guid DocumentId { get; set; }
+    public string Question { get; set; } = string.Empty;
+}
+
 [ApiController]
 [Route("api/v1/search")]
+
 public class SearchController : ControllerBase
 {
     private readonly SemanticSearchService _searchService;
@@ -16,14 +23,17 @@ public class SearchController : ControllerBase
 
     [HttpPost]
     public async Task<IActionResult> Search(
-        [FromBody] string question,
-        CancellationToken cancellationToken)
+    [FromBody] SearchRequest request,
+    CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(question))
-            return BadRequest("Question is required.");
+        if (request.DocumentId == Guid.Empty ||
+            string.IsNullOrWhiteSpace(request.Question))
+            return BadRequest("Document ID and question are required.");
 
         var chunks = await _searchService.SearchAsync(
-            question, cancellationToken);
+            request.DocumentId,
+            request.Question,
+            cancellationToken);
 
         return Ok(chunks.Select(x => new
         {
