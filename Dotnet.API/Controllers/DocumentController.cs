@@ -10,10 +10,12 @@ public class DocumentsController : ControllerBase
 {
     private readonly DocumentIngestionService _service;
     private readonly EmbeddingProcessingService _embeddingProcessingService;
-    public DocumentsController(DocumentIngestionService service, EmbeddingProcessingService embeddingProcessingService)
+    private readonly DocumentQueryService _documentQueryService;
+    public DocumentsController(DocumentIngestionService service, EmbeddingProcessingService embeddingProcessingService, DocumentQueryService documentQueryService)
     {
         _service = service;
         _embeddingProcessingService = embeddingProcessingService;
+        _documentQueryService = documentQueryService;
     }
 
     [HttpPost("upload")]
@@ -68,4 +70,34 @@ public class DocumentsController : ControllerBase
             Message = "Embeddings generated successfully."
         });
     }
+
+    [HttpGet]
+    public async Task<IActionResult> GetAllDocuments(
+    CancellationToken cancellationToken)
+    {
+        var documents = await _documentQueryService.GetAllDocumentsAsync(
+            cancellationToken);
+
+        return Ok(documents);
+    }
+
+    [HttpDelete("{id:guid}")]
+    public async Task<IActionResult> DeleteDocument(
+    Guid id,
+    CancellationToken cancellationToken)
+    {
+        var deleted = await _documentQueryService.DeleteDocumentAsync(
+            id,
+            cancellationToken);
+
+        if (!deleted)
+            return NotFound(new
+            {
+                message = "Document not found."
+            });
+
+        return NoContent();
+    }
+
+
 }

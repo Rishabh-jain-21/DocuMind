@@ -5,7 +5,9 @@ namespace DocuMind.Application.Interfaces;
 public interface IDocumentRepository
 {
     Task AddAsync(Document document, CancellationToken cancellationToken = default);
+    Task<List<Document>> GetAllDocumentsAsync(CancellationToken cancellationToken = default);
     Task<List<DocumentChunk>> GetChunksWithoutEmbeddingsAsync(Guid documentId, CancellationToken cancellationToken = default);
     Task UpdateChunkEmbeddingAsync(Guid chunkId, Pgvector.Vector embedding, CancellationToken cancellationToken = default);
     Task<List<DocumentChunk>> SearchSimilarChunksAsync(Guid documentId, Pgvector.Vector queryEmbedding, int limit = 5, CancellationToken cancellationToken = default);
+    Task<bool> DeleteAsync(Guid documentId, CancellationToken cancellationToken = default);
 }

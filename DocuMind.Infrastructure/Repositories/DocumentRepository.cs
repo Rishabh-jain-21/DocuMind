@@ -14,27 +14,20 @@ public class DocumentRepository : IDocumentRepository
         _context = context;
     }
 
-    public async Task AddAsync(
-        Document document,
-        CancellationToken cancellationToken = default)
+    public async Task AddAsync(Document document, CancellationToken cancellationToken = default)
     {
         _context.Documents.Add(document);
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<List<DocumentChunk>> GetChunksWithoutEmbeddingsAsync(
-    Guid documentId,
-    CancellationToken cancellationToken = default)
+    public async Task<List<DocumentChunk>> GetChunksWithoutEmbeddingsAsync(Guid documentId, CancellationToken cancellationToken = default)
     {
         return await _context.DocumentChunks
             .Where(x => x.DocumentId == documentId && x.Embedding == null)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task UpdateChunkEmbeddingAsync(
-    Guid chunkId,
-    Pgvector.Vector embedding,
-    CancellationToken cancellationToken = default)
+    public async Task UpdateChunkEmbeddingAsync(Guid chunkId, Pgvector.Vector embedding, CancellationToken cancellationToken = default)
     {
         var chunk = await _context.DocumentChunks
             .FirstOrDefaultAsync(
@@ -49,16 +42,36 @@ public class DocumentRepository : IDocumentRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<List<DocumentChunk>> SearchSimilarChunksAsync(
-     Guid documentId,
-     Pgvector.Vector queryEmbedding,
-     int limit = 5,
-     CancellationToken cancellationToken = default)
+    public async Task<List<DocumentChunk>> SearchSimilarChunksAsync(Guid documentId, Pgvector.Vector queryEmbedding, int limit = 5, CancellationToken cancellationToken = default)
     {
         return await _context.DocumentChunks
             .Where(x => x.DocumentId == documentId && x.Embedding != null)
             .OrderBy(x => x.Embedding!.CosineDistance(queryEmbedding))
             .Take(limit)
             .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Document>> GetAllDocumentsAsync(CancellationToken cancellationToken = default)
+    {
+        var documents =  await _context.Documents.OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
+        return documents;
+    }
+
+    public async Task<bool> DeleteAsync(Guid documentId, CancellationToken cancellationToken = default)
+    {
+        var document = await _context.Documents
+            .Include(x => x.Chunks)
+            .FirstOrDefaultAsync(
+                x => x.Id == documentId,
+                cancellationToken);
+
+        if (document == null)
+            return false;
+
+        _context.Documents.Remove(document);
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return true;
     }
 }

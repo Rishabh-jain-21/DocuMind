@@ -27,6 +27,7 @@ builder.Services.AddHttpClient<IAnswerGenerationService, GeminiAnswerGenerationS
 builder.Services.AddScoped<SemanticSearchService>();
 builder.Services.AddScoped<PdfTextExtractor>();
 builder.Services.AddScoped<IDocumentRepository, DocumentRepository>();
+builder.Services.AddScoped<DocumentQueryService>();
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection"),
