@@ -6,6 +6,7 @@ using DocuMind.Application.Interfaces;
 using DocuMind.Infrastructure.Repositories;
 using DocuMind.Application.Services;
 using DocuMind.Infrastructure.AI;
+using DocuMind.API.Middleware;
 
 var builder = WebApplication.CreateSlimBuilder(args);
 
@@ -37,16 +38,19 @@ builder.Services.AddScoped<QuestionAnsweringService>();
 
 var app = builder.Build();
 
+app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSwagger();
 app.UseSwaggerUI();
 
-app.MapGet("/", () => Results.Ok(new
+app.MapGet("/health", () =>
 {
-    Application = "DocuMind API",
-    Status = "Running",
-    Version = "1.0",
-    Documentation = "/swagger"
-}));
+    return Results.Ok(new
+    {
+        Status = "Healthy",
+        Application = "DocuMind API",
+        Timestamp = DateTime.UtcNow
+    });
+});
 
 app.MapControllers();
 
