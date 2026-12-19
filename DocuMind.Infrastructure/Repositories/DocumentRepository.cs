@@ -91,4 +91,18 @@ public class DocumentRepository : IDocumentRepository
 
         return true;
     }
+
+    public async Task<bool> ClaimDocumentForProcessingAsync(Guid documentId, CancellationToken cancellationToken = default)
+    {
+        var affectedRows = await _context.Documents
+            .Where(x => x.Id == documentId &&
+                        x.Status == "Completed")
+            .ExecuteUpdateAsync(
+                setters => setters.SetProperty(
+                    x => x.Status,
+                    "Processing"),
+                cancellationToken);
+
+        return affectedRows == 1;
+    }
 }

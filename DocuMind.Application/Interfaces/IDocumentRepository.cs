@@ -11,4 +11,5 @@ public interface IDocumentRepository
     Task<List<DocumentChunk>> SearchSimilarChunksAsync(Guid documentId, Pgvector.Vector queryEmbedding, int limit = 5, CancellationToken cancellationToken = default);
     Task<bool> DeleteAsync(Guid documentId, CancellationToken cancellationToken = default);
     Task<bool> UpdateStatusAsync(Guid documentId, string status, CancellationToken cancellationToken = default);
+    Task<bool> ClaimDocumentForProcessingAsync(Guid documentId, CancellationToken cancellationToken = default);
 }

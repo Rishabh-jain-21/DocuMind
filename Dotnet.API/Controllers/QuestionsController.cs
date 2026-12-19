@@ -1,16 +1,24 @@
 ﻿
 using DocuMind.Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using System.ComponentModel.DataAnnotations;
 
 namespace DocuMind.API.Controllers;
 
 public class QuestionRequest
 {
+    [Required]
     public Guid DocumentId { get; set; }
+
+    [Required]
+    [MinLength(3)]
+    [MaxLength(1000)]
     public string Question { get; set; } = string.Empty;
 }
 
 [ApiController]
+[EnableRateLimiting("QuestionLimit")]
 [Route("api/v1/questions")]
 public class QuestionsController : ControllerBase
 {

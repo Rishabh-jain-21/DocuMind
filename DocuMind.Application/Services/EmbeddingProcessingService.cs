@@ -20,10 +20,13 @@ public class EmbeddingProcessingService
     Guid documentId,
     CancellationToken cancellationToken = default)
     {
-        await _repository.UpdateStatusAsync(
-            documentId,
-            "Processing",
-            cancellationToken);
+        var claimed = await _repository.ClaimDocumentForProcessingAsync(documentId,cancellationToken);
+
+        if (!claimed)
+        {
+            throw new InvalidOperationException(
+                "Document is not available for embedding generation.");
+        }
 
         try
         {
