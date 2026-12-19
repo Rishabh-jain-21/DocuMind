@@ -17,23 +17,49 @@ public class EmbeddingProcessingService
     }
 
     public async Task ProcessAsync(
-        Guid documentId,
-        CancellationToken cancellationToken = default)
+    Guid documentId,
+    CancellationToken cancellationToken = default)
     {
-        var chunks = await _repository
-            .GetChunksWithoutEmbeddingsAsync(
-                documentId, cancellationToken);
+        await _repository.UpdateStatusAsync(
+            documentId,
+            "Processing",
+            cancellationToken);
 
-        foreach (var chunk in chunks)
+        try
         {
-            var values = await _embeddingService
-                .GenerateEmbeddingAsync(
-                    chunk.Content, cancellationToken);
+            var chunks = await _repository
+                .GetChunksWithoutEmbeddingsAsync(
+                    documentId,
+                    cancellationToken);
 
-            var vector = new Vector(values);
+            foreach (var chunk in chunks)
+            {
+                var values = await _embeddingService
+                    .GenerateEmbeddingAsync(
+                        chunk.Content,
+                        cancellationToken);
 
-            await _repository.UpdateChunkEmbeddingAsync(
-                chunk.Id, vector, cancellationToken);
+                var vector = new Vector(values);
+
+                await _repository.UpdateChunkEmbeddingAsync(
+                    chunk.Id,
+                    vector,
+                    cancellationToken);
+            }
+
+            await _repository.UpdateStatusAsync(
+                documentId,
+                "Completed",
+                cancellationToken);
+        }
+        catch
+        {
+            await _repository.UpdateStatusAsync(
+                documentId,
+                "Failed",
+                cancellationToken);
+
+            throw;
         }
     }
 }

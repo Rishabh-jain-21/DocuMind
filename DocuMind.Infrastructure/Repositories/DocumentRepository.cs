@@ -74,4 +74,21 @@ public class DocumentRepository : IDocumentRepository
 
         return true;
     }
+
+    public async Task<bool> UpdateStatusAsync(Guid documentId, string status, CancellationToken cancellationToken = default)
+    {
+        var document = await _context.Documents
+            .FirstOrDefaultAsync(
+                x => x.Id == documentId,
+                cancellationToken);
+
+        if (document == null)
+            return false;
+
+        document.Status = status;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return true;
+    }
 }

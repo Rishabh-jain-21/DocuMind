@@ -58,10 +58,36 @@ public class DocumentsController : ControllerBase
     }
 
     [HttpPost("{documentId:guid}/generate-embeddings")]
-    public async Task<IActionResult> GenerateEmbeddings(
-    Guid documentId,
-    CancellationToken cancellationToken)
+    public async Task<IActionResult> GenerateEmbeddings(Guid documentId, CancellationToken cancellationToken)
     {
+        var documents = await _documentQueryService.GetAllDocumentsAsync(cancellationToken);
+
+        var document = documents.FirstOrDefault(x => x.Id == documentId);
+
+        if (document == null)
+        {
+            return NotFound(new
+            {
+                Message = "Document not found."
+            });
+        }
+
+        if (document.Status == "Completed")
+        {
+            return Conflict(new
+            {
+                Message = "Embeddings have already been generated."
+            });
+        }
+
+        if (document.Status == "Processing")
+        {
+            return Conflict(new
+            {
+                Message = "Document is already being processed."
+            });
+        }
+
         await _embeddingProcessingService.ProcessAsync(
             documentId, cancellationToken);
 
