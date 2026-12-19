@@ -1,5 +1,6 @@
 ﻿using DocuMind.Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DocuMind.API.Controllers;
 
@@ -10,6 +11,7 @@ public class SearchRequest
 }
 
 [ApiController]
+[EnableRateLimiting("SearchLimit")]
 [Route("api/v1/search")]
 
 public class SearchController : ControllerBase

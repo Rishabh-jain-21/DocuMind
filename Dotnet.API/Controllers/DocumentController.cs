@@ -1,5 +1,6 @@
 ﻿using DocuMind.Application.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace DocuMind.API.Controllers;
 
@@ -19,6 +20,7 @@ public class DocumentsController : ControllerBase
     }
 
     [HttpPost("upload")]
+    [EnableRateLimiting("UploadLimit")]
     public async Task<IActionResult> Upload(
         IFormFile file,
         CancellationToken cancellationToken)
@@ -33,7 +35,20 @@ public class DocumentsController : ControllerBase
         if (file.Length > 5 * 1024 * 1024)
             return BadRequest("Maximum file size is 5 MB.");
 
+        var header = new byte[5];
+
         await using var stream = file.OpenReadStream();
+
+        // checking the signature of the file if it is pdf or not
+        var bytesRead = await stream.ReadAsync(
+            header,
+            cancellationToken);
+
+        if (bytesRead < 5 ||
+            System.Text.Encoding.ASCII.GetString(header) != "%PDF-")
+        {
+            return BadRequest("Invalid PDF file.");
+        }
 
         try
         {
@@ -58,17 +73,49 @@ public class DocumentsController : ControllerBase
     }
 
     [HttpPost("{documentId:guid}/generate-embeddings")]
-    public async Task<IActionResult> GenerateEmbeddings(
-    Guid documentId,
-    CancellationToken cancellationToken)
+    [EnableRateLimiting("EmbeddingLimit")]
+    public async Task<IActionResult> GenerateEmbeddings(Guid documentId, CancellationToken cancellationToken)
     {
-        await _embeddingProcessingService.ProcessAsync(
-            documentId, cancellationToken);
+        var documents = await _documentQueryService.GetAllDocumentsAsync(cancellationToken);
 
-        return Ok(new
+        var document = documents.FirstOrDefault(x => x.Id == documentId);
+
+        if (document == null)
         {
-            Message = "Embeddings generated successfully."
-        });
+            return NotFound(new
+            {
+                Message = "Document not found."
+            });
+        }
+
+        if (document.Status == "Completed")
+        {
+            return Conflict(new
+            {
+                Message = "Embeddings have already been generated."
+            });
+        }
+
+        if (document.Status == "Processing")
+        {
+            return Conflict(new
+            {
+                Message = "Document is already being processed."
+            });
+        }
+
+        try
+        {
+            await _embeddingProcessingService.ProcessAsync(
+                documentId,
+                cancellationToken);
+
+            return Ok("Embeddings generated successfully.");
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(ex.Message);
+        }
     }
 
     [HttpGet]
