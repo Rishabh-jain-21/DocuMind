@@ -106,6 +106,29 @@ app.MapGet("/health", () =>
         Timestamp = DateTime.UtcNow
     });
 });
+
+app.MapGet("/health/db", async (
+    AppDbContext dbContext,
+    CancellationToken cancellationToken) =>
+{
+    var canConnect = await dbContext.Database
+        .CanConnectAsync(cancellationToken);
+
+    if (canConnect)
+    {
+        return Results.Ok(new
+        {
+            status = "Healthy",
+            database = "Connected",
+            Timestamp = DateTime.UtcNow
+        });
+    }
+
+    return Results.Problem(
+        title : "Database connection failed",
+        statusCode : StatusCodes.Status503ServiceUnavailable);
+});
+
 app.UseRateLimiter();
 app.MapControllers();
 
