@@ -1,8 +1,10 @@
 ﻿
 using DocuMind.Application.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 
 namespace DocuMind.API.Controllers;
 
@@ -19,6 +21,7 @@ public class QuestionRequest
 
 [ApiController]
 [EnableRateLimiting("QuestionLimit")]
+[Authorize]
 [Route("api/v1/questions")]
 public class QuestionsController : ControllerBase
 {
@@ -34,6 +37,13 @@ public class QuestionsController : ControllerBase
         [FromBody] QuestionRequest request,
         CancellationToken cancellationToken)
     {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (userIdClaim == null)
+            return Unauthorized();
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
         if (request.DocumentId == Guid.Empty ||
             string.IsNullOrWhiteSpace(request.Question))
         {
@@ -41,6 +51,7 @@ public class QuestionsController : ControllerBase
         }
 
         var response = await _service.AskAsync(
+            userId,
             request.DocumentId,
             request.Question,
             cancellationToken);

@@ -18,11 +18,13 @@ public class QuestionAnsweringService
     }
 
     public async Task<QuestionAnswerResponse> AskAsync(
+    Guid userId,
     Guid documentId,
     string question,
     CancellationToken cancellationToken = default)
     {
         var chunks = await _semanticSearchService.SearchAsync(
+            userId,
             documentId,
             question,
             cancellationToken);

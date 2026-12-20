@@ -1,12 +1,18 @@
 using DocuMind.API.Middleware;
+using DocuMind.API.Swagger;
 using DocuMind.Application.Interfaces;
 using DocuMind.Application.Services;
 using DocuMind.Infrastructure.AI;
 using DocuMind.Infrastructure.Pdf;
 using DocuMind.Infrastructure.Persistence;
 using DocuMind.Infrastructure.Repositories;
+using DocuMind.Infrastructure.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
+using System.Text;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 
@@ -36,7 +42,23 @@ builder.Services.AddDbContext<AppDbContext>(options =>
         npgsql => npgsql.UseVector()));
 builder.Services.AddScoped<EmbeddingProcessingService>();
 builder.Services.AddScoped<QuestionAnsweringService>();
-builder.Services.AddSwaggerGen();
+builder.Services.AddScoped<JwtService>();
+builder.Services.AddScoped<IPasswordService, PasswordService>();
+
+builder.Services.AddSwaggerGen(options =>
+{
+    options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        In = ParameterLocation.Header,
+        Description = "Enter your JWT token."
+    });
+
+    options.OperationFilter<AuthorizeOperationFilter>();
+});
 
 builder.Services.AddRateLimiter(options =>
 {
@@ -91,6 +113,28 @@ builder.Services.AddRateLimiter(options =>
             }));
 });
 
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidateAudience = true,
+            ValidateLifetime = true,
+            ValidateIssuerSigningKey = true,
+
+            ValidIssuer = builder.Configuration["Jwt:Issuer"],
+            ValidAudience = builder.Configuration["Jwt:Audience"],
+
+            IssuerSigningKey = new SymmetricSecurityKey(
+                Encoding.UTF8.GetBytes(
+                    builder.Configuration["Jwt:Key"]!))
+        };
+    });
+
+builder.Services.AddAuthorization();
+
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionHandlingMiddleware>();
@@ -130,6 +174,9 @@ app.MapGet("/health/db", async (
 });
 
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();
