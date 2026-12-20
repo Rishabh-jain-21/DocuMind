@@ -1,12 +1,15 @@
 ﻿using DocuMind.Application.Services;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using System.Security.Claims;
 
 namespace DocuMind.API.Controllers;
 
 
 [ApiController]
 [Route("api/v1/documents")]
+[Authorize]
 public class DocumentsController : ControllerBase
 {
     private readonly DocumentIngestionService _service;
@@ -25,6 +28,13 @@ public class DocumentsController : ControllerBase
         IFormFile file,
         CancellationToken cancellationToken)
     {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (userIdClaim == null)
+            return Unauthorized();
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
         if (file == null || file.Length == 0)
             return BadRequest("Please upload a PDF.");
 
@@ -56,6 +66,7 @@ public class DocumentsController : ControllerBase
                 stream,
                 Path.GetFileName(file.FileName),
                 file.Length,
+                userId,
                 cancellationToken);
 
             return Ok(new
@@ -76,7 +87,14 @@ public class DocumentsController : ControllerBase
     [EnableRateLimiting("EmbeddingLimit")]
     public async Task<IActionResult> GenerateEmbeddings(Guid documentId, CancellationToken cancellationToken)
     {
-        var documents = await _documentQueryService.GetAllDocumentsAsync(cancellationToken);
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (userIdClaim == null)
+            return Unauthorized();
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
+        var documents = await _documentQueryService.GetAllDocumentsAsync(userId, cancellationToken);
 
         var document = documents.FirstOrDefault(x => x.Id == documentId);
 
@@ -122,7 +140,14 @@ public class DocumentsController : ControllerBase
     public async Task<IActionResult> GetAllDocuments(
     CancellationToken cancellationToken)
     {
-        var documents = await _documentQueryService.GetAllDocumentsAsync(
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (userIdClaim == null)
+            return Unauthorized();
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
+        var documents = await _documentQueryService.GetAllDocumentsAsync(userId, 
             cancellationToken);
 
         return Ok(documents);
@@ -130,11 +155,19 @@ public class DocumentsController : ControllerBase
 
     [HttpDelete("{id:guid}")]
     public async Task<IActionResult> DeleteDocument(
-    Guid id,
-    CancellationToken cancellationToken)
+     Guid id,
+     CancellationToken cancellationToken)
     {
+        var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier);
+
+        if (userIdClaim == null)
+            return Unauthorized();
+
+        var userId = Guid.Parse(userIdClaim.Value);
+
         var deleted = await _documentQueryService.DeleteDocumentAsync(
             id,
+            userId,
             cancellationToken);
 
         if (!deleted)

@@ -18,9 +18,10 @@ public class SemanticSearchService
     }
 
     public async Task<List<DocumentChunk>> SearchAsync(
-    Guid documentId,
-    string question,
-    CancellationToken cancellationToken = default)
+        Guid userId,
+        Guid documentId,
+        string question,
+        CancellationToken cancellationToken = default)
     {
         var values = await _embeddingService.GenerateEmbeddingAsync(
             question, cancellationToken);
@@ -28,6 +29,7 @@ public class SemanticSearchService
         var queryVector = new Vector(values);
 
         return await _repository.SearchSimilarChunksAsync(
+            userId,
             documentId,
             queryVector,
             3,

@@ -24,6 +24,7 @@ public class DocumentIngestionService
         Stream stream,
         string fileName,
         long fileSize,
+        Guid userId,
         CancellationToken cancellationToken = default)
     {
         var pages = _extractor.ExtractText(stream);
@@ -40,6 +41,7 @@ public class DocumentIngestionService
             FileName = fileName,
             FileSize = fileSize,
             TotalPages = pages.Count,
+            UserId = userId,
             Status = "Uploaded"
         };
 

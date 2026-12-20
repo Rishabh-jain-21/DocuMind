@@ -42,27 +42,38 @@ public class DocumentRepository : IDocumentRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<List<DocumentChunk>> SearchSimilarChunksAsync(Guid documentId, Pgvector.Vector queryEmbedding, int limit = 5, CancellationToken cancellationToken = default)
+    public async Task<List<DocumentChunk>> SearchSimilarChunksAsync(
+    Guid userId,
+    Guid documentId,
+    Pgvector.Vector queryEmbedding,
+    int limit = 5,
+    CancellationToken cancellationToken = default)
     {
         return await _context.DocumentChunks
-            .Where(x => x.DocumentId == documentId && x.Embedding != null)
+            .Where(x =>
+                x.DocumentId == documentId &&
+                x.Document.UserId == userId &&
+                x.Embedding != null)
             .OrderBy(x => x.Embedding!.CosineDistance(queryEmbedding))
             .Take(limit)
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<List<Document>> GetAllDocumentsAsync(CancellationToken cancellationToken = default)
+    public async Task<List<Document>> GetAllDocumentsAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var documents =  await _context.Documents.OrderByDescending(x => x.CreatedAt).ToListAsync(cancellationToken);
+        var documents = await _context.Documents
+            .Where(doc => doc.UserId == userId)
+            .ToListAsync(cancellationToken);
+
         return documents;
     }
 
-    public async Task<bool> DeleteAsync(Guid documentId, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteAsync(Guid userId, Guid documentId, CancellationToken cancellationToken = default)
     {
         var document = await _context.Documents
             .Include(x => x.Chunks)
             .FirstOrDefaultAsync(
-                x => x.Id == documentId,
+                x => x.Id == documentId && x.UserId == userId,
                 cancellationToken);
 
         if (document == null)
@@ -96,7 +107,7 @@ public class DocumentRepository : IDocumentRepository
     {
         var affectedRows = await _context.Documents
             .Where(x => x.Id == documentId &&
-                        x.Status == "Completed")
+                        x.Status == "Uploaded")
             .ExecuteUpdateAsync(
                 setters => setters.SetProperty(
                     x => x.Status,

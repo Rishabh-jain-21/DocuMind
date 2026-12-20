@@ -13,10 +13,9 @@ public class DocumentQueryService
 		_documentRepository = documentRepository;
 	}
 
-	public async Task<List<DocumentListItemDto>> GetAllDocumentsAsync(
-		CancellationToken cancellationToken = default)
+	public async Task<List<DocumentListItemDto>> GetAllDocumentsAsync(Guid userId, CancellationToken cancellationToken = default)
 	{
-		var documents = await _documentRepository.GetAllDocumentsAsync(
+		var documents = await _documentRepository.GetAllDocumentsAsync(userId, 
 			cancellationToken);
 
 		return documents.Select(document => new DocumentListItemDto
@@ -30,9 +29,9 @@ public class DocumentQueryService
 		}).ToList();
 	}
 
-    public async Task<bool> DeleteDocumentAsync(Guid documentId, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteDocumentAsync(Guid userId, Guid documentId, CancellationToken cancellationToken = default)
     {
-        return await _documentRepository.DeleteAsync(
+        return await _documentRepository.DeleteAsync(userId,
             documentId,
             cancellationToken);
     }
