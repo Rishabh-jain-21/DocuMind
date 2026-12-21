@@ -45,6 +45,17 @@ builder.Services.AddScoped<QuestionAnsweringService>();
 builder.Services.AddScoped<JwtService>();
 builder.Services.AddScoped<IPasswordService, PasswordService>();
 
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("DocuMindFrontend", policy =>
+    {
+        policy
+            .WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
@@ -137,6 +148,7 @@ builder.Services.AddAuthorization();
 
 var app = builder.Build();
 
+app.UseCors("DocuMindFrontend");
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 app.UseSwagger();
 app.UseSwaggerUI();
