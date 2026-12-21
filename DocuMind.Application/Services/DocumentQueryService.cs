@@ -29,7 +29,7 @@ public class DocumentQueryService
 		}).ToList();
 	}
 
-    public async Task<bool> DeleteDocumentAsync(Guid userId, Guid documentId, CancellationToken cancellationToken = default)
+    public async Task<bool> DeleteDocumentAsync(Guid documentId, Guid userId, CancellationToken cancellationToken = default)
     {
         return await _documentRepository.DeleteAsync(userId,
             documentId,
