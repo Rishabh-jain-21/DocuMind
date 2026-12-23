@@ -50,7 +50,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("DocuMindFrontend", policy =>
     {
         policy
-            .WithOrigins("http://localhost:5173")
+            .WithOrigins("http://localhost:5173", "https://documind-frontend.nonu47596.workers.dev")
             .AllowAnyHeader()
             .AllowAnyMethod();
     });
